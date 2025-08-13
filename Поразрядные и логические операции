@@ -1,0 +1,78 @@
+#include <stdlib.h>
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+#include <ctype.h>
+
+void bin(uint16_t n, size_t size) {
+    for (; size > 0; size--) {
+        printf("%u", n % (1 << (size)) / (1 << (size - 1)));
+        if (size % 8 == 1) {
+            printf(" ");
+        }
+    }
+}
+
+uint16_t invert(uint16_t byte, int shift) {
+    uint16_t s = 0xF;
+    s <<= (shift * 4);
+    return (byte ^ s);
+}
+
+int main(int argc, char *argv[]) {
+    // Проверка запуска с переменной среды, включающей отладочный вывод.
+    // Пример запуска с установкой переменной LAB1DEBUG в 1:
+    // $ LAB1DEBUG=1 ./lab1abcNXXXXX 123
+    char *DEBUG = getenv("LAB1DEBUG");
+    if (DEBUG) {
+        fprintf(stderr, "Включен вывод отладочных сообщений\n");
+    }
+
+    uint16_t n = 0;
+
+    if (argc == 1) {
+        srand(time(NULL));
+        n = rand() % (1 << sizeof(uint16_t) * 8);
+    } else {
+        // length = strlen (argv[1]);
+        for (int i = 0; argv[argc - 1][i]; i++) {
+            if (isdigit(argv[argc - 1][i]) == 0) {
+                printf("Ошибка: '%s' не является числом.", argv[argc - 1]);
+                return EXIT_FAILURE;
+            }
+        }
+        sscanf(argv[argc - 1], "%hu", &n);  // перевод из строки в число
+    }
+
+    bin(n, sizeof(uint16_t) * 8);
+
+    int r=0;
+    int max = 0, min = 100;
+    int tmx = 0, bmn = 0;
+
+    for (size_t i = 0; i < sizeof(n); i++) {
+        for (int k = 0; k < 8; k++) {
+             r+= (n % (1 << (i * 8 + k + 1)) / (1 << (i * 8 + k))); 
+        }
+        // Проверяем, является ли текущее число больше max
+        if ( r > max) {
+            max = r; // Обновляем max
+            tmx=i;
+        } else if ( r < min) { 
+            // Проверяем, является ли текущее число меньше min
+             min = r; // Обновляем min
+             bmn=i;
+        }
+        r=0;
+    }
+    
+    n = invert(n, (bmn * 2 + 1));
+    n = invert(n, tmx * 2);
+
+    printf("\n");
+    bin(n, sizeof(n) * 8);
+    printf("\n");
+    
+    return EXIT_SUCCESS;
+}
+
